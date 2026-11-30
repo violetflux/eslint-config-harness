@@ -136,7 +136,7 @@ Both presets add these rules on top of Antfu:
 | `unused-imports/no-unused-vars` | error; variables, parameters, and catch parameters prefixed with `_` may be unused |
 | `test/consistent-test-it` | error; consistently use `test` |
 | `ts/ban-ts-comment` | error; `@ts-ignore` requires a description |
-| `ts/consistent-type-imports` | error; normally require `import type`; disallow type imports when the nearest `package.json` declares `@nestjs/common` (including dev dependencies); nested packages are evaluated independently |
+| `ts/consistent-type-imports` | Requires `import type` for pure types in ordinary packages. NestJS packages disallow type imports by default. The rule is disabled in NestJS packages that use ESM with Rspack or SWC. |
 | `no-restricted-syntax` | error; disallow star exports, require `_` for private members, and add React JSX restrictions |
 | `jsdoc/require-jsdoc` | error; TypeScript interfaces and their members require documentation |
 | `max-lines` | error; test files may contain at most 2,000 lines |
@@ -163,11 +163,13 @@ export default harness({ typescript: true })
 ```
 
 Harness automatically reads each directory's `tsconfig.json` and passes
-`experimentalDecorators` and `emitDecoratorMetadata` to the TypeScript parser. When
-a `package.json` directly depends on `@nestjs/common`, Harness completely disallows
-`import type` and inline `type` imports in that package so dependency injection and
-other decorator metadata always retain runtime values. Other monorepo packages are
-unaffected.
+`experimentalDecorators` and `emitDecoratorMetadata` to the TypeScript parser.
+Harness identifies a NestJS package when the nearest `package.json` declares
+`@nestjs/common`, including as a dev dependency. NestJS packages disallow `import type`
+by default. If the package declares `"type": "module"` and sets `compilerOptions.builder`
+to `rspack` or `swc` in its `nest-cli.json` or `.nest-cli.json`, Harness disables
+`ts/consistent-type-imports`. In that case, use `import type` for pure types and regular
+imports for classes needed at runtime by dependency injection or decorator metadata.
 
 Disable it in a JavaScript-only project:
 

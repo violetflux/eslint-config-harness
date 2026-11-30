@@ -136,7 +136,7 @@ Antfu 不只是下面 9 条规则。它还组合了 ESLint 核心、TypeScript�
 | `unused-imports/no-unused-vars` | error；以 `_` 开头的变量、参数和 catch 参数可以不使用 |
 | `test/consistent-test-it` | error；统一使用 `test` |
 | `ts/ban-ts-comment` | error；`@ts-ignore` 必须带说明 |
-| `ts/consistent-type-imports` | error；通常要求类型使用 `import type`；最近一层 `package.json` 声明了 `@nestjs/common` 的包内完全禁止类型导入，嵌套子包独立判断（包括开发依赖） |
+| `ts/consistent-type-imports` | 普通包要求纯类型使用 `import type`。NestJS 包默认禁止 `import type`，使用 ESM + Rspack/SWC 的 NestJS 包关闭此规则 |
 | `no-restricted-syntax` | error；禁止星号导出，私有成员以 `_` 开头；React JSX 另有限制 |
 | `jsdoc/require-jsdoc` | error；TypeScript interface 及其成员必须有注释 |
 | `max-lines` | error；测试文件最多 2000 行 |
@@ -163,9 +163,12 @@ export default harness({ typescript: true })
 ```
 
 Harness 会自动读取各目录的 `tsconfig.json`，并把 `experimentalDecorators` 和
-`emitDecoratorMetadata` 传给 TypeScript 解析器。检测到某个 `package.json` 直接依赖
-`@nestjs/common` 时，该 package 范围内会完全禁止 `import type` 和行内 `type` 导入，
-确保依赖注入及其他装饰器元数据始终能取得运行时值；monorepo 中的其他 package 不受影响。
+`emitDecoratorMetadata` 传给 TypeScript 解析器。Harness 以最近一层 `package.json`
+是否声明 `@nestjs/common`（包括开发依赖）来判断 NestJS 包。NestJS 包默认禁止
+`import type`。如果该包声明 `"type": "module"`，并在同级的 `nest-cli.json` 或
+`.nest-cli.json` 中将 `compilerOptions.builder` 设为 `rspack` 或 `swc`，Harness 会关闭
+`ts/consistent-type-imports`。这时纯类型可以用 `import type`，依赖注入或装饰器元数据
+需要的类仍应使用普通 `import`。
 
 纯 JavaScript 项目可以关闭：
 

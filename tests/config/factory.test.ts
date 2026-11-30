@@ -142,7 +142,7 @@ describe('harness config factory', () => {
     expect(cts.map(message => message.ruleId)).toContain('no-restricted-syntax')
   })
 
-  test('自动识别 NestJS package 并完全禁止类型导入', async () => {
+  test('允许 ESM + Rspack 的 NestJS 包使用装饰器所需的运行时导入和纯类型导入', async () => {
     const cwd = mkdtempSync(path.join(tmpdir(), 'harness-factory-'))
     const serverDir = path.join(cwd, 'projects/server')
     const clientDir = path.join(cwd, 'projects/client')
@@ -152,7 +152,11 @@ describe('harness config factory', () => {
     mkdirSync(clientDir, { recursive: true })
     writeFileSync(path.join(cwd, 'package.json'), '{}')
     writeFileSync(path.join(serverDir, 'package.json'), JSON.stringify({
-      dependencies: { '@nestjs/common': '^11.0.0' },
+      type: 'module',
+      dependencies: { '@nestjs/common': '^12.0.0' },
+    }))
+    writeFileSync(path.join(serverDir, 'nest-cli.json'), JSON.stringify({
+      compilerOptions: { builder: { type: 'rspack' } },
     }))
     writeFileSync(path.join(clientDir, 'package.json'), JSON.stringify({
       dependencies: { react: '^19.0.0' },
@@ -186,7 +190,7 @@ describe('harness config factory', () => {
         { filePath: path.join(serverDir, 'plain.ts') },
       )
       const [typeImportResult] = await eslint.lintText(
-        `import type { Dependency } from './dependency'\ntype Value = Dependency\nexport type { Value }\n`,
+        `import type { Database } from './database'\nimport type { Account } from './account'\nexport class Service {\n  constructor(@InjectDatabase() private readonly _db: Database) {}\n  profile(@CurrentAccount() account: Account) { return account }\n}\n`,
         { filePath: path.join(serverDir, 'type-import.ts') },
       )
       const [inlineTypeImportResult] = await eslint.lintText(
@@ -206,8 +210,9 @@ describe('harness config factory', () => {
       expect(nestjsConfig?.files).toEqual(['projects/server/**/*.{ts,tsx,mts,cts}'])
       expect(result?.messages.map(message => message.ruleId)).not.toContain('ts/consistent-type-imports')
       expect(plainResult?.messages.map(message => message.ruleId)).not.toContain('ts/consistent-type-imports')
-      expect(typeImportResult?.messages.map(message => message.ruleId)).toContain('ts/consistent-type-imports')
-      expect(inlineTypeImportResult?.messages.map(message => message.ruleId)).toContain('ts/consistent-type-imports')
+      expect(typeImportResult?.fatalErrorCount).toBe(0)
+      expect(typeImportResult?.messages.map(message => message.ruleId)).not.toContain('ts/consistent-type-imports')
+      expect(inlineTypeImportResult?.messages.map(message => message.ruleId)).not.toContain('ts/consistent-type-imports')
       expect(clientResult?.messages.map(message => message.ruleId)).toContain('ts/consistent-type-imports')
     }
     finally {

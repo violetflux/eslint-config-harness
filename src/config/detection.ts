@@ -30,8 +30,10 @@ export interface TypeScriptParserScope {
 export interface NestJsScope {
   /** 当前包不拥有的嵌套 package 范围 */
   ignores: string[]
-  /** 禁止类型导入的 NestJS 源码范围 */
+  /** NestJS 源码范围 */
   files: string[]
+  /** 包使用 ESM，且 Nest CLI 通过 Rspack 或 SWC 编译 */
+  usesEsmSwc: boolean
 }
 
 /** package.json 中可能声明直接依赖的字段 */
@@ -40,6 +42,14 @@ interface PackageManifest {
   devDependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
+  type?: string
+}
+
+/** Nest CLI 配置中的构建器声明 */
+interface NestCliConfig {
+  compilerOptions?: {
+    builder?: string | { type?: string }
+  }
 }
 
 /** 自动检测时可按调用方需要跳过昂贵集成 */
@@ -108,13 +118,10 @@ export function detectNestJsScopes(cwd = process.cwd()): NestJsScope[] {
         readFileSync(path.join(cwd, file), 'utf8'),
       ) as PackageManifest
 
-      return {
-        directory: normalizePath(path.dirname(file)),
-        nestjs: hasDependency(manifest, '@nestjs/common'),
-      }
+      return { directory: normalizePath(path.dirname(file)), manifest }
     })
 
-  return packages.filter(pkg => pkg.nestjs).map(({ directory }) => ({
+  return packages.filter(pkg => hasDependency(pkg.manifest, '@nestjs/common')).map(({ directory, manifest }) => ({
     files: [directory === '.'
       ? '**/*.{ts,tsx,mts,cts}'
       : `${directory}/**/*.{ts,tsx,mts,cts}`],
@@ -123,6 +130,7 @@ export function detectNestJsScopes(cwd = process.cwd()): NestJsScope[] {
         directory === '.' || pkg.directory.startsWith(`${directory}/`)
       ))
       .map(pkg => `${pkg.directory}/**`),
+    usesEsmSwc: manifest.type === 'module' && usesNestSwcBuilder(path.join(cwd, directory)),
   }))
 }
 
@@ -172,6 +180,26 @@ export function detectTailwindEntryPoint(cwd = process.cwd()) {
 }
 
 /** -------------------- 内部函数 -------------------- */
+/** 读取 Nest CLI 默认文件中的构建器声明 */
+function usesNestSwcBuilder(packageDir: string) {
+  const configPath = ['nest-cli.json', '.nest-cli.json']
+    .map(filename => path.join(packageDir, filename))
+    .find(file => existsSync(file))
+
+  if (!configPath)
+    return false
+
+  const { config, error } = ts.readConfigFile(configPath, ts.sys.readFile)
+
+  if (error)
+    return false
+
+  const builder = (config as NestCliConfig | undefined)?.compilerOptions?.builder
+  const type = typeof builder === 'string' ? builder : builder?.type
+
+  return type === 'rspack' || type === 'swc'
+}
+
 /** 递归聚合项目源码树中的直接依赖 */
 function readProjectDependencies(cwd: string) {
   const dependencies = new Set<string>()

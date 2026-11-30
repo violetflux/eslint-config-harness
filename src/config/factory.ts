@@ -96,11 +96,14 @@ export function harness(options: HarnessOptions = {}): ReturnType<typeof antfu> 
   if (typescript) {
     for (const [index, scope] of detectNestJsScopes().entries()) {
       composer.append({
+        // 保留原配置名称，供已有的 composer.override() 调用使用。
         name: `harness/nestjs-no-type-imports/${index}`,
         files: scope.files,
         ignores: scope.ignores,
         rules: {
-          'ts/consistent-type-imports': ['error', { prefer: 'no-type-imports' }],
+          'ts/consistent-type-imports': scope.usesEsmSwc
+            ? 'off'
+            : ['error', { prefer: 'no-type-imports' }],
         },
       })
     }
