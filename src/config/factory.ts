@@ -72,8 +72,9 @@ export function harness(options: HarnessOptions = {}): ReturnType<typeof antfu> 
     additions.push(createKerrosConfig(kerros))
   const composer = antfu(antfuOptions).append(...additions)
 
+  const parserScopes = typescript ? detectTypeScriptParserScopes() : []
   if (typescript) {
-    for (const [index, scope] of detectTypeScriptParserScopes().entries()) {
+    for (const [index, scope] of parserScopes.entries()) {
       composer.append({
         name: `harness/typescript-parser-options/${index}`,
         files: scope.files,
@@ -95,6 +96,12 @@ export function harness(options: HarnessOptions = {}): ReturnType<typeof antfu> 
   }
   if (typescript) {
     for (const [index, scope] of detectNestJsScopes().entries()) {
+      // 解析范围由浅到深排列，包根目录优先采用最近的 TSConfig。
+      const nearest = parserScopes.findLast(({ directory }) =>
+        directory === '.' || directory === scope.directory || scope.directory.startsWith(`${directory}/`),
+      )
+      const prefer = nearest?.verbatimModuleSyntax ? 'type-imports' : 'no-type-imports'
+
       composer.append({
         // 保留原配置名称，供已有的 composer.override() 调用使用。
         name: `harness/nestjs-no-type-imports/${index}`,
@@ -103,9 +110,31 @@ export function harness(options: HarnessOptions = {}): ReturnType<typeof antfu> 
         rules: {
           'ts/consistent-type-imports': scope.usesEsmSwc
             ? 'off'
-            : ['error', { prefer: 'no-type-imports' }],
+            : ['error', { prefer }],
         },
       })
+
+      if (scope.usesEsmSwc)
+        continue
+
+      // 子目录可独立开启或关闭选项，嵌套包仍按自己的规则处理。
+      for (const [configIndex, config] of parserScopes.entries()) {
+        if (config.directory === scope.directory
+          || (scope.directory !== '.' && !config.directory.startsWith(`${scope.directory}/`))) {
+          continue
+        }
+
+        composer.append({
+          name: `harness/nestjs-type-imports/${index}/${configIndex}`,
+          files: config.files,
+          ignores: scope.ignores,
+          rules: {
+            'ts/consistent-type-imports': ['error', {
+              prefer: config.verbatimModuleSyntax ? 'type-imports' : 'no-type-imports',
+            }],
+          },
+        })
+      }
     }
   }
   if (rules) {

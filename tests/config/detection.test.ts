@@ -155,11 +155,15 @@ test('从继承后的 TSConfig 选项推导装饰器解析范围', () => {
       emitDecoratorMetadata: false,
       experimentalDecorators: false,
       files: ['**/*.{ts,tsx,mts,cts}'],
+      directory: '.',
+      verbatimModuleSyntax: false,
     },
     {
       emitDecoratorMetadata: true,
       experimentalDecorators: true,
+      directory: 'projects/server',
       files: ['projects/server/**/*.{ts,tsx,mts,cts}'],
+      verbatimModuleSyntax: false,
     },
   ])
 })
@@ -181,7 +185,12 @@ test('从直接依赖推导 NestJS package 范围', () => {
   }))
 
   expect(detectNestJsScopes(cwd)).toEqual([
-    { files: ['projects/server/**/*.{ts,tsx,mts,cts}'], ignores: [], usesEsmSwc: false },
+    {
+      directory: 'projects/server',
+      files: ['projects/server/**/*.{ts,tsx,mts,cts}'],
+      ignores: [],
+      usesEsmSwc: false,
+    },
   ])
 })
 

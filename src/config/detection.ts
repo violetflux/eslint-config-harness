@@ -16,8 +16,12 @@ export interface DetectedIntegrations {
   tailwind: boolean
 }
 
-/** 单个 TSConfig 对应的装饰器解析选项范围 */
+/** 单个 TSConfig 对应的编译选项范围 */
 export interface TypeScriptParserScope {
+  /** TSConfig 所在目录 */
+  directory: string
+  /** 是否保留显式模块导入语法 */
+  verbatimModuleSyntax: boolean
   /** 是否按旧版装饰器语义解析 */
   experimentalDecorators: boolean
   /** 是否按装饰器元数据语义解析 */
@@ -28,6 +32,8 @@ export interface TypeScriptParserScope {
 
 /** 单个 NestJS package 对应的 TypeScript 文件范围 */
 export interface NestJsScope {
+  /** 包根目录 */
+  directory: string
   /** 当前包不拥有的嵌套 package 范围 */
   ignores: string[]
   /** NestJS 源码范围 */
@@ -77,7 +83,7 @@ export function detectIntegrations(
   }
 }
 
-/** 从各目录的 tsconfig.json 推导装饰器解析选项 */
+/** 从各目录的 tsconfig.json 推导编译选项 */
 export function detectTypeScriptParserScopes(
   cwd = process.cwd(),
 ): TypeScriptParserScope[] {
@@ -95,6 +101,8 @@ export function detectTypeScriptParserScopes(
       const directory = normalizePath(path.dirname(file))
 
       return {
+        directory,
+        verbatimModuleSyntax: parsed.options.verbatimModuleSyntax === true,
         emitDecoratorMetadata: parsed.options.emitDecoratorMetadata === true,
         experimentalDecorators: parsed.options.experimentalDecorators === true,
         files: [directory === '.'
@@ -122,6 +130,7 @@ export function detectNestJsScopes(cwd = process.cwd()): NestJsScope[] {
     })
 
   return packages.filter(pkg => hasDependency(pkg.manifest, '@nestjs/common')).map(({ directory, manifest }) => ({
+    directory,
     files: [directory === '.'
       ? '**/*.{ts,tsx,mts,cts}'
       : `${directory}/**/*.{ts,tsx,mts,cts}`],

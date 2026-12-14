@@ -18,6 +18,7 @@ test('按最近的包和 NestJS 构建器应用类型导入规则', async () => 
     'packages/server-extra': {},
     'packages/commonjs-swc': { type: 'commonjs', dependencies: { '@nestjs/common': '*' } },
     'packages/esm-webpack': { type: 'module', dependencies: { '@nestjs/common': '*' } },
+    'packages/drizzle': { type: 'module', dependencies: { '@nestjs/common': '*' } },
     'packages/default-builder': { type: 'module', dependencies: { '@nestjs/common': '*' } },
   }
 
@@ -36,6 +37,20 @@ test('按最近的包和 NestJS 构建器应用类型导入规则', async () => 
       writeFileSync(path.join(cwd, file), JSON.stringify({ compilerOptions: { builder } }))
     }
 
+    writeFileSync(path.join(cwd, 'tsconfig.base.json'), JSON.stringify({
+      compilerOptions: { verbatimModuleSyntax: true },
+    }))
+    for (const directory of ['packages/drizzle', 'packages/server']) {
+      writeFileSync(path.join(cwd, directory, 'tsconfig.json'), JSON.stringify({
+        extends: '../../tsconfig.base.json',
+      }))
+    }
+    mkdirSync(path.join(cwd, 'packages/drizzle/tests'))
+    writeFileSync(path.join(cwd, 'packages/drizzle/tests/tsconfig.json'), JSON.stringify({
+      extends: '../tsconfig.json',
+      compilerOptions: { verbatimModuleSyntax: false },
+    }))
+
     const eslint = new ESLint({
       cwd,
       overrideConfigFile: true,
@@ -51,6 +66,8 @@ test('按最近的包和 NestJS 构建器应用类型导入规则', async () => 
       ['packages/server-extra/index.ts', 'type-imports'],
       ['packages/commonjs-swc/index.ts', 'no-type-imports'],
       ['packages/esm-webpack/index.ts', 'no-type-imports'],
+      ['packages/drizzle/index.ts', 'type-imports'],
+      ['packages/drizzle/tests/index.ts', 'no-type-imports'],
       ['packages/default-builder/index.ts', 'no-type-imports'],
     ] as const) {
       const config = await eslint.calculateConfigForFile(path.join(cwd, file))
