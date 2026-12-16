@@ -194,7 +194,7 @@ import DefaultValue, {
 
 - 默认级别：React 项目下 `error`
 - 自动修复：不支持
-- 默认顺序：`common → state → memo → event → effectEvent → effect`
+- 默认顺序：`common → state → memo → event → effectEvent → effect → imperativeHandle`
 - 诊断：
   - `wrongOrder`：后面的 Hook 阶段应该出现在前面
   - `afterBarrier`：Hook 出现在 return 或命令式逻辑之后
@@ -204,11 +204,12 @@ import DefaultValue, {
 | 阶段 | Hook 或声明 |
 | --- | --- |
 | `common` | `use`、`useContext`、`useSyncExternalStore` |
-| `state` | `useActionState`、`useDeferredValue`、`useId`、`useImperativeHandle`、`useOptimistic`、`useReducer`、`useRef`、`useState`、`useTransition` |
+| `state` | `useActionState`、`useDeferredValue`、`useId`、`useOptimistic`、`useReducer`、`useRef`、`useState`、`useTransition` |
 | `memo` | `useCallback`、`useMemo` |
 | `event` | 当前函数顶层声明的事件函数 |
 | `effectEvent` | `useEffectEvent` |
 | `effect` | `useAsyncEffect`、`useDebugValue`、`useEffect`、`useInsertionEffect`、`useLayoutEffect` |
+| `imperativeHandle` | `useImperativeHandle` |
 
 | 参数 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
@@ -237,6 +238,7 @@ export default harness({
         'event',
         'effectEvent',
         'effect',
+        'imperativeHandle',
       ],
     }],
   },

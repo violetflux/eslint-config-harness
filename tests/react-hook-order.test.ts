@@ -59,6 +59,28 @@ describe('react-hook-order', () => {
     expect(messages).toEqual([])
   })
 
+  test('允许在 Effect 之后、返回 JSX 前暴露已声明的事件函数', () => {
+    expect(lint(`
+      function Panel({ ref }) {
+        const [open, setOpen] = useState(false)
+        const expand = () => setOpen(true)
+        useEffect(() => sync(open), [open])
+        useImperativeHandle(ref, () => ({ expand }))
+        return <div hidden={!open} />
+      }
+    `)).toEqual([])
+  })
+
+  test('句柄早于 Effect 时报告顺序错误', () => {
+    expect(lint(`
+      function Panel({ ref }) {
+        React.useImperativeHandle(ref, () => ({}))
+        useLayoutEffect(() => measure(), [])
+        return null
+      }
+    `)).toMatchObject([{ messageId: 'wrongOrder', line: 4 }])
+  })
+
   test('报告倒序的标准 Hook 阶段', () => {
     const messages = lint(`
       function Profile() {

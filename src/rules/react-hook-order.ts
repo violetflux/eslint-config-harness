@@ -52,6 +52,7 @@ const defaultOrder = [
   'event',
   'effectEvent',
   'effect',
+  'imperativeHandle',
 ] as const
 
 /** React 标准 Hook 的默认组织阶段 */
@@ -65,7 +66,6 @@ const defaultGroups: Record<string, HookMatcher[]> = {
     'useActionState',
     'useDeferredValue',
     'useId',
-    'useImperativeHandle',
     'useOptimistic',
     'useReducer',
     'useRef',
@@ -86,6 +86,9 @@ const defaultGroups: Record<string, HookMatcher[]> = {
     'useEffect',
     'useInsertionEffect',
     'useLayoutEffect',
+  ],
+  imperativeHandle: [
+    'useImperativeHandle',
   ],
 }
 
