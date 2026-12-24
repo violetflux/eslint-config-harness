@@ -181,6 +181,8 @@ export default harness({ typescript: false })
 
 检测到 React 时会启用 `react-hooks/*` 推荐规则，默认支持 `useAsyncEffect` 的异步回调和依赖检查，无需手动配置 `additionalEffectHooks`。`strict` 还会启用 `harness/react-hook-order`、`harness/short-jsx-return` 和 React JSX 代码组织策略。
 
+Harness 仅过滤 TanStack Virtual 的 `useVirtualizer` 触发的 `react-hooks/incompatible-library` 提示。React Compiler 仍会自行判断是否跳过缓存。升级后可移除针对该提示的行内禁用注释。
+
 ```js
 export default harness({
   react: {

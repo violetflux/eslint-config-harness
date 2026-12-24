@@ -183,6 +183,8 @@ export default harness({ typescript: false })
 
 When React is detected, Harness enables the recommended `react-hooks/*` rules, including async callbacks and dependency checks for `useAsyncEffect` without manual `additionalEffectHooks` configuration. `strict` additionally enables `harness/react-hook-order`, `harness/short-jsx-return`, and React JSX organization policies.
 
+Harness suppresses the `react-hooks/incompatible-library` warning for TanStack Virtual’s `useVirtualizer` only. React Compiler still decides when to skip memoization. Remove any inline suppressions for this warning when upgrading.
+
 ```js
 export default harness({
   react: {

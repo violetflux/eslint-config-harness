@@ -1,8 +1,10 @@
 import { withAsyncEffect } from './react-async-effect.js'
+import { withVirtualizer } from './react-virtualizer.js'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import type { Rule } from 'eslint'
 import type { TypedFlatConfigItem } from '@antfu/eslint-config'
 import type {
   HarnessKerrosOptions,
@@ -23,6 +25,14 @@ const sourceFiles = ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}']
 export async function createReactConfig(options: true | HarnessReactOptions) {
   const files = options === true ? sourceFiles : options.files ?? sourceFiles
   const { default: reactHooks } = await import('eslint-plugin-react-hooks')
+  // 上游类型未列出全部编译器规则，按实际导出适配并保留原插件。
+  const rules: Record<string, Rule.RuleModule> = {
+    ...reactHooks.rules,
+    'exhaustive-deps': withAsyncEffect(reactHooks.rules['exhaustive-deps']),
+  }
+  const incompatibleLibrary = rules['incompatible-library']
+  if (incompatibleLibrary)
+    rules['incompatible-library'] = withVirtualizer(incompatibleLibrary)
 
   return {
     ...reactHooks.configs.flat.recommended,
@@ -31,10 +41,7 @@ export async function createReactConfig(options: true | HarnessReactOptions) {
     plugins: {
       'react-hooks': {
         ...reactHooks,
-        rules: {
-          ...reactHooks.rules,
-          'exhaustive-deps': withAsyncEffect(reactHooks.rules['exhaustive-deps']),
-        },
+        rules,
       },
     },
     settings: {
